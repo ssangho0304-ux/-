@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Study Alarm · 공부 알림시계</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1020;--panel:#141c30;--panel2:#1b2740;--text:#f4f7ff;--muted:#9aa8c3;--line:#2b3854;--mint:#71e0bd;--blue:#8eb8ff;--yellow:#ffd47c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#24365c 0%,transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:24px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:.12em;font-size:13px;color:var(--mint)}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+button,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;cursor:pointer}button.primary{background:var(--mint);color:#08251d;border:0;font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:22px}.card{background:linear-gradient(145deg,rgba(25,37,62,.96),rgba(17,26,45,.96));border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 16px 45px #0003}
+.kicker{font-size:12px;color:var(--muted);letter-spacing:.1em}.clock{font-size:clamp(46px,8vw,76px);font-weight:800;letter-spacing:-.05em;margin:7px 0}.date{color:var(--muted)}.next{margin-top:20px;padding:14px;border-radius:15px;background:#ffffff0a;border:1px solid #ffffff12}.next strong{display:block;font-size:19px;margin-top:5px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--mint);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.progress{height:8px;background:#293651;border-radius:99px;overflow:hidden;margin-top:12px}.bar{height:100%;background:linear-gradient(90deg,var(--mint),var(--blue));width:0}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.stat{background:#ffffff08;border-radius:14px;padding:14px}.stat b{font-size:23px;display:block}.stat span{font-size:12px;color:var(--muted)}
+h2{font-size:18px;margin:0 0 14px}.days{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}.days button{padding:9px 13px;color:var(--muted)}.days button.active{background:var(--mint);color:#08251d;border-color:var(--mint);font-weight:800}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:16px}.schedule{display:flex;flex-direction:column;gap:9px}.event{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;background:#ffffff08;border:1px solid #ffffff0c;padding:13px;border-radius:14px}.time{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:800}.event small{display:block;color:var(--muted);margin-top:3px}.tag{font-size:11px;padding:5px 8px;border-radius:99px;background:#71e0bd18;color:var(--mint);white-space:nowrap}.tag.academy{background:#8eb8ff1a;color:var(--blue)}.tag.break{background:#ffd47c1a;color:var(--yellow)}
+.settings{display:flex;flex-direction:column;gap:12px}.setting{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:14px}.setting input{accent-color:var(--mint);width:18px;height:18px}.hint{font-size:12px;color:var(--muted);line-height:1.6}.alarm{border:1px solid #71e0bd55;background:#71e0bd12;border-radius:14px;padding:13px;color:#c9ffed;font-size:13px;line-height:1.55}
+footer{color:var(--muted);font-size:11px;text-align:center;margin-top:22px;line-height:1.6}
+@media(max-width:760px){.hero,.layout{grid-template-columns:1fr}.wrap{padding:16px 12px 34px}.card{padding:18px}.event{grid-template-columns:75px 1fr}.event .tag{grid-column:2;justify-self:start}.clock{font-size:58px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="brand">STUDY ALARM / WINTER 2027</div><div class="sub">수능 중심 · 논술 병행 · 내신은 필요한 만큼</div></div>
+    <button id="notifyBtn" class="primary">알림 허용하기</button>
+  </header>
+
+  <section class="hero">
+    <div class="card">
+      <div class="kicker">LOCAL TIME · KOREA</div>
+      <div id="clock" class="clock">--:--:--</div>
+      <div id="date" class="date">날짜 확인 중</div>
+      <div class="next">
+        <div class="status"><i class="dot"></i><span id="alarmStatus">알림 권한을 확인해 주세요</span></div>
+        <strong id="nextTitle">오늘의 일정을 불러오는 중</strong>
+        <div id="nextMeta" class="sub"></div>
+        <div class="progress"><div id="progress" class="bar"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kicker">TODAY'S CHECK</div>
+      <h2 style="margin-top:9px">오늘의 공부 현황</h2>
+      <div class="statgrid">
+        <div class="stat"><b id="doneCount">0</b><span>완료한 일정</span></div>
+        <div class="stat"><b id="totalCount">0</b><span>오늘 전체 일정</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button id="resetBtn">체크 초기화</button>
+        <button id="testBtn">알림 테스트</button>
+      </div>
+      <p class="hint">일정을 완료하면 체크할 수 있어. 매일 자정에 오늘의 체크가 초기화돼.</p>
+    </div>
+  </section>
+
+  <div class="days" id="dayTabs"></div>
+  <section class="layout">
+    <div class="card">
+      <h2 id="scheduleTitle">오늘의 시간표</h2>
+      <div id="schedule" class="schedule"></div>
+    </div>
+    <aside class="card settings">
+      <h2>알림 설정</h2>
+      <label class="setting">시작 5분 전 알림 <input type="checkbox" id="preAlert" checked></label>
+      <label class="setting">시작 시간 알림 <input type="checkbox" id="startAlert" checked></label>
+      <label class="setting">종료 시간 알림 <input type="checkbox" id="endAlert" checked></label>
+      <label class="setting">쉬는 시간 알림 <input type="checkbox" id="breakAlert" checked></label>
+      <label class="setting">알림음 <input type="checkbox" id="sound" checked></label>
+      <div class="alarm"><b>중요한 안내</b><br>이 앱은 실행 중일 때 정해진 시각에 알림을 보낼 수 있어. 앱을 완전히 닫은 뒤에도 알림을 받으려면 HTTPS로 배포하고 푸시 서버를 연결해야 해. 브라우저 설치만으로 종료 상태의 예약 알림이 보장되지는 않아.</div>
+      <button id="installBtn" disabled>앱 설치</button>
+      <p class="hint">PC는 크롬/엣지, 갤럭시탭은 크롬에서 설치할 수 있어. 알림 권한을 허용하고 기기 설정에서도 알림을 켜 줘.</p>
+    </aside>
+  </section>
+  <footer>시간표는 겨울방학 계획 기준이야. 학원 이동 시간과 실제 강의 진도에 따라 조정해 줘.<br>앱을 닫은 상태의 푸시 알림은 별도 서버 설정이 필요해.</footer>
+</div>
+<script>
+const schedules = {
+  1: [ // Mon
+    ["08:00","09:30","국어","유대종 국치독","study"],["09:45","11:45","수학","세젤쉬 대수","study"],
+    ["12:00","12:40","영어","영단어 + 일리","study"],["13:40","15:10","수학","미친기분 대수·미적분Ⅰ","study"],
+    ["15:30","16:30","영어","신택스","study"],["16:30","17:20","통합사회","빌드업 + 문제","study"],
+    ["18:20","19:20","통합과학","빌드업 + 문제","study"],["19:20","20:00","논술","기초 개념 및 답안 연습","study"],
+    ["20:00","20:30","한국사","개념 복습","study"],["20:30","21:00","복습","수학 오답·국어 복습","study"]
+  ],
+  2: [
+    ["08:00","09:30","국어","유대종 국치독","study"],["09:45","11:45","수학","세젤쉬 대수","study"],
+    ["12:00","12:40","영어","영단어 + 일리","study"],["13:40","14:40","수학","미친기분 미적분Ⅰ","study"],
+    ["15:00","16:00","영어","신택스","study"],["16:00","16:50","탐구","통합사회·통합과학 번갈아","study"],
+    ["18:00","21:00","학원","확통 + 미적분Ⅱ","academy"]
+  ],
+  3: [
+    ["08:00","09:30","국어","유대종 국치독","study"],["09:45","11:45","수학","세젤쉬 대수","study"],
+    ["12:00","12:40","영어","영단어 + 일리","study"],["13:40","15:10","수학","미친기분 대수·미적분Ⅰ","study"],
+    ["15:30","16:30","영어","신택스","study"],["16:30","17:20","통합사회","빌드업 + 문제","study"],
+    ["18:20","19:20","통합과학","빌드업 + 문제","study"],["19:20","20:00","논술","기초 개념 및 답안 연습","study"],
+    ["20:00","20:30","한국사","개념 복습","study"],["20:30","21:00","복습","수학 오답·국어 복습","study"]
+  ],
+  4: [
+    ["08:00","09:30","국어","유대종 국치독","study"],["09:45","11:45","수학","세젤쉬 대수","study"],
+    ["12:00","12:40","영어","영단어 + 일리","study"],["13:40","14:40","수학","미친기분 미적분Ⅰ","study"],
+    ["15:00","16:00","영어","신택스","study"],["16:00","16:50","탐구","통합사회·통합과학 번갈아","study"],
+    ["18:00","21:00","학원","확통 + 미적분Ⅱ","academy"]
+  ],
+  5: [
+    ["08:00","09:30","국어","유대종 국치독","study"],["09:45","11:45","수학","세젤쉬 대수","study"],
+    ["12:00","12:40","영어","영단어 + 일리","study"],["13:40","15:10","수학","미친기분 대수·미적분Ⅰ","study"],
+    ["15:30","16:30","영어","신택스","study"],["16:30","17:20","통합사회","빌드업 + 문제","study"],
+    ["18:20","19:20","통합과학","빌드업 + 문제","study"],["19:20","20:00","논술","기초 개념 및 답안 연습","study"],
+    ["20:00","20:30","한국사","개념 복습","study"],["20:30","21:00","복습","수학 오답·국어 복습","study"]
+  ],
+  6: [
+    ["08:00","09:00","영어","단어 및 구문","study"],["10:00","13:00","학원","확통 + 미적분Ⅱ","academy"],
+    ["14:00","15:00","수학","확통 학원 복습","study"],["15:15","16:15","국어","인셉션","study"],
+    ["16:30","17:30","논술","논술 기출 분석","study"]
+  ],
+  0: [
+    ["09:00","10:00","국어","주간 복습","study"],["10:15","11:45","수학","대수·미적분Ⅰ 오답","study"],
+    ["13:00","14:00","영어","단어 누적 복습","study"],["14:15","15:15","통합사회","주간 복습","study"],
+    ["15:30","16:30","통합과학","주간 복습","study"]
+  ]
+};
+const names=["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
+let selectedDay=new Date().getDay(), done={};
+const $=id=>document.getElementById(id);
+function key(){return new Date().toISOString().slice(0,10)+"-"+selectedDay}
+function list(){return schedules[selectedDay]||[]}
+function renderDays(){
+  $("dayTabs").innerHTML=names.map((n,i)=>`<button data-day="${i}" class="${i===selectedDay?'active':''}">${n.slice(0,1)}</button>`).join("");
+  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selectedDay=+b.dataset.day;renderDays();renderSchedule()});
+}
+function renderSchedule(){
+  const arr=list();$("scheduleTitle").textContent=names[selectedDay]+" 시간표";
+  const checks=done[key()]||[];
+  $("schedule").innerHTML=arr.map((e,i)=>`<div class="event"><div class="time">${e[0]}–${e[1]}</div><div><b>${e[2]} · ${e[3]}</b><small>${e[4]==='academy'?'학원 수업':'자습 일정'}</small></div><label class="tag ${e[4]==='academy'?'academy':''}"><input type="checkbox" data-check="${i}" ${checks.includes(i)?'checked':''}> 완료</label></div>`).join("");
+  document.querySelectorAll("[data-check]").forEach(c=>c.onchange=()=>{let a=done[key()]||[];let i=+c.dataset.check;done[key()]=c.checked?[...a,i]:a.filter(x=>x!==i);updateStats()});
+  updateStats();
+}
+function updateStats(){let a=list(),d=done[key()]||[];$("doneCount").textContent=d.length;$("totalCount").textContent=a.length}
+function nowMins(){let d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
+function tick(){
+ const d=new Date();$("clock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});
+ $("date").textContent=d.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+ // 사용자가 선택한 요일은 시계 갱신과 관계없이 유지한다.
+ const arr=schedules[d.getDay()]||[],m=nowMins();let next=null,prev=null;
+ for(const e of arr){let s=toMin(e[0]),en=toMin(e[1]);if(m<s){next=e;break}if(m>=s&&m<en){prev=e;next={...e,ongoing:true};break}}
+ if(next){$("nextTitle").textContent=(next.ongoing?"진행 중 · ":"다음 일정 · ")+next[2]+" — "+next[3];$("nextMeta").textContent=next.ongoing?`${next[1]} 종료 예정`:`${next[0]} 시작 예정`;let s=toMin(next[0]),en=toMin(next[1]);$("progress").style.width=next.ongoing?Math.max(0,Math.min(100,(m-s)/(en-s)*100))+"%":"0%"}
+ else{$("nextTitle").textContent="오늘 일정이 끝났어!";$("nextMeta").textContent="오늘도 수고했어.";$("progress").style.width="100%"}
+}
+function toMin(t){let [h,m]=t.split(":").map(Number);return h*60+m}
+function beep(){if(!$("sound").checked)return;try{let c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=740;g.gain.value=.08;o.start();o.stop(c.currentTime+.22)}catch(e){}}
+function notify(title,body){if(Notification.permission==="granted"){new Notification(title,{body,icon:"icon.svg"});beep()}}
+const fired=new Set();
+function checkAlarms(){
+ const d=new Date(),day=d.getDay(),minute=d.getHours()*60+d.getMinutes(),sec=d.getSeconds();
+ if(sec!==0)return;
+ (schedules[day]||[]).forEach((e,i)=>{let s=toMin(e[0]),en=toMin(e[1]),base=d.toDateString()+day+i;
+  if($("preAlert").checked&&minute===s-5&&!fired.has(base+"p")){notify("5분 뒤 공부 시작",e[2]+" · "+e[3]);fired.add(base+"p")}
+  if($("startAlert").checked&&minute===s&&!fired.has(base+"s")){notify("공부 시작!",e[2]+" · "+e[3]);fired.add(base+"s")}
+  if($("endAlert").checked&&minute===en&&!fired.has(base+"e")){notify("일정 종료",e[2]+" 공부가 끝났어. 다음 일정을 확인해!");fired.add(base+"e")}
+ });
+}
+$("notifyBtn").onclick=async()=>{if(!("Notification"in window)){alert("이 브라우저는 알림을 지원하지 않아.");return}let p=await Notification.requestPermission();$("alarmStatus").textContent=p==="granted"?"알림 권한 허용됨":"알림 권한이 허용되지 않음";$("notifyBtn").textContent=p==="granted"?"알림 허용 완료":"다시 허용하기"};
+$("testBtn").onclick=()=>{if(Notification.permission!=="granted"){alert("먼저 알림을 허용해 줘.");return}notify("알림 테스트","공부 알림이 정상적으로 표시되는지 확인해 봐!");};
+$("resetBtn").onclick=()=>{done[key()]=[];renderSchedule()};
+$("installBtn").onclick=async()=>{if(window.deferredPrompt){window.deferredPrompt.prompt();window.deferredPrompt=null}else alert("브라우저 메뉴에서 '앱 설치' 또는 '홈 화면에 추가'를 선택해 줘.")};
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.deferredPrompt=e;$("installBtn").disabled=false});
+if("serviceWorker"in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+renderDays();renderSchedule();tick();setInterval(tick,1000);setInterval(checkAlarms,1000);
+</script>
+</body></html>
