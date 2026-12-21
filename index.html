@@ -143,7 +143,7 @@ function nowMins(){let d=new Date();return d.getHours()*60+d.getMinutes()+d.getS
 function tick(){
  const d=new Date();$("clock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});
  $("date").textContent=d.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
- // 사용자가 선택한 요일은 시계 갱신과 관계없이 유지한다.
+ // 선택한 요일은 사용자가 직접 바꿀 때만 변경한다.
  const arr=schedules[d.getDay()]||[],m=nowMins();let next=null,prev=null;
  for(const e of arr){let s=toMin(e[0]),en=toMin(e[1]);if(m<s){next=e;break}if(m>=s&&m<en){prev=e;next={...e,ongoing:true};break}}
  if(next){$("nextTitle").textContent=(next.ongoing?"진행 중 · ":"다음 일정 · ")+next[2]+" — "+next[3];$("nextMeta").textContent=next.ongoing?`${next[1]} 종료 예정`:`${next[0]} 시작 예정`;let s=toMin(next[0]),en=toMin(next[1]);$("progress").style.width=next.ongoing?Math.max(0,Math.min(100,(m-s)/(en-s)*100))+"%":"0%"}
